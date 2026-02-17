@@ -1,70 +1,68 @@
-# Nostalgic Skin Co. — Open-Source AI Infrastructure
+# AIR — Accountability Infrastructure for AI
 
-## The problem
+**Your AI agent just made a decision. Can you prove what it saw, what it decided, and why?**
 
-AI agents can send emails, approve actions, move money, and change data autonomously. But when something goes wrong, most organizations cannot reconstruct what the AI saw or why it made that decision.
+We're building the flight recorder for AI systems. Open source. Apache-2.0. 15 repos. 200+ tests.
 
-There is no flight recorder for AI systems. **We're building one.**
+```python
+from openai import OpenAI
+import air
 
-## What this is
-
-An open-source **accountability infrastructure** for AI — a set of Go libraries, OTel processors, and tools that together form a tamper-evident audit trail for every decision an autonomous system makes.
-
-Not dashboards. Not logging. **A system of record.**
-
-```
-┌─────────────┐       ┌──────────────────────┐       ┌─────────────┐
-│  Your Agent │──────▶│  AIR Blackbox Gateway │──────▶│  LLM Provider│
-└─────────────┘       └──────────┬───────────┘       └─────────────┘
-                                 │
-                    ┌────────────┼────────────┐
-                    ▼            ▼            ▼
-              ┌──────────┐ ┌──────────┐ ┌──────────┐
-              │  Vault   │ │  OTel    │ │  AIR     │
-              │ (content)│ │ Collector│ │ Records  │
-              └──────────┘ └────┬─────┘ └──────────┘
-                                │
-                         ┌──────┴──────┐
-                         │  Replay +   │
-                         │  Regression │
-                         └─────────────┘
+client = air.air_wrap(OpenAI())  # Every AI decision is now recorded.
 ```
 
-## Architecture
+```
+Visibility (what happened)
+  → Detection (something is wrong)
+    → Prevention (stop it automatically)
+      → Optimization (make it better)
+        → Trust (prove it to regulators)
+```
 
-### 🔴 The Gateway (start here)
+## The Stack
 
-| Repo | What it does |
-|---|---|
-| **[air-blackbox-gateway](https://github.com/nostalgicskinco/air-blackbox-gateway)** | OpenAI-compatible proxy — assigns `run_id`, vaults content, emits OTel spans, writes AIR audit records. **The spine.** |
+### Start Here
 
-### 🟡 The Recording Layer
+| Repo | Language | What It Does |
+|---|---|---|
+| **[air-blackbox-gateway](https://github.com/nostalgicskinco/air-blackbox-gateway)** | Go | The spine — OpenAI-compatible proxy, vault, HMAC audit chain, SOC 2 + ISO 27001 compliance |
+| **[air-sdk-python](https://github.com/nostalgicskinco/air-sdk-python)** | Python | One-line integrations for OpenAI, LangChain, CrewAI |
+| **[air-platform](https://github.com/nostalgicskinco/air-platform)** | Docker | Full stack in one command — gateway + MinIO + OTel + Jaeger |
 
-| Repo | What it does |
-|---|---|
-| [genai-semantic-normalizer](https://github.com/nostalgicskinco/genai-semantic-normalizer) | OTel processor — normalizes vendor attributes to `gen_ai.*` semantic conventions |
-| [prompt-vault-processor](https://github.com/nostalgicskinco/prompt-vault-processor) | OTel processor — offloads prompts/responses to encrypted storage, leaves references in traces |
-| [opentelemetry-collector-processor-genai](https://github.com/nostalgicskinco/opentelemetry-collector-processor-genai) | OTel processor — PII redaction, token/cost extraction, runaway loop detection |
-| [genai-cost-slo](https://github.com/nostalgicskinco/genai-cost-slo) | OTel connector — derives cost metrics, budget alerts, and SLOs from GenAI spans |
+### Core Infrastructure
 
-### 🟢 The Replay + Testing Layer
+| Repo | Language | What It Does |
+|---|---|---|
+| [agent-episode-store](https://github.com/nostalgicskinco/agent-episode-store) | Python | Groups AIR records into replayable task-level episodes |
+| [eval-harness](https://github.com/nostalgicskinco/eval-harness) | Python | Replays episodes, scores results, detects regressions |
+| [agent-policy-engine](https://github.com/nostalgicskinco/agent-policy-engine) | Python | Risk-tiered autonomy, kill switches, runtime policy enforcement |
 
-| Repo | What it does |
-|---|---|
-| [agent-vcr](https://github.com/nostalgicskinco/agent-vcr) | Record/replay/diff agent runs — portable cassette format for CI regression testing |
-| [trace-regression-harness](https://github.com/nostalgicskinco/trace-regression-harness) | Policy-as-code assertions over traces — tool guards, token budgets, PII detection |
+### OTel Collector Pipeline
 
-### 🔵 The Governance Layer
+| Repo | Language | What It Does |
+|---|---|---|
+| [genai-semantic-normalizer](https://github.com/nostalgicskinco/genai-semantic-normalizer) | Go | Normalizes vendor attributes to `gen_ai.*` semantic conventions |
+| [prompt-vault-processor](https://github.com/nostalgicskinco/prompt-vault-processor) | Go | Offloads prompts/responses to encrypted storage, leaves references in traces |
+| [opentelemetry-collector-processor-genai](https://github.com/nostalgicskinco/opentelemetry-collector-processor-genai) | Go | PII redaction, token/cost metrics, runaway loop detection |
 
-| Repo | What it does |
-|---|---|
-| [mcp-policy-gateway](https://github.com/nostalgicskinco/mcp-policy-gateway) | Reverse proxy for MCP servers — auth, rate limits, tool allowlists, audit logs |
-| [mcp-security-scanner](https://github.com/nostalgicskinco/mcp-security-scanner) | Static + dynamic security scanning for MCP servers (SARIF output) |
-| [agent-tool-sandbox](https://github.com/nostalgicskinco/agent-tool-sandbox) | Sandboxed execution for untrusted tool calls — network/FS isolation + OTel audit |
-| [aibom-policy-engine](https://github.com/nostalgicskinco/aibom-policy-engine) | AI Bill of Materials policy engine — enforce model pinning, provider restrictions |
-| [runtime-aibom-emitter](https://github.com/nostalgicskinco/runtime-aibom-emitter) | Generate AI BOMs from runtime OTel traces — what models/tools actually ran |
+### Replay + Regression Testing
 
-## Quick start
+| Repo | Language | What It Does |
+|---|---|---|
+| [agent-vcr](https://github.com/nostalgicskinco/agent-vcr) | Python | Record/replay/diff agent runs — portable cassettes for CI regression testing |
+| [trace-regression-harness](https://github.com/nostalgicskinco/trace-regression-harness) | Python | Policy-as-code assertions over OTel traces — tool guards, token budgets, PII checks |
+
+### Governance
+
+| Repo | Language | What It Does |
+|---|---|---|
+| [mcp-policy-gateway](https://github.com/nostalgicskinco/mcp-policy-gateway) | Python | Firewall for agent tool access — auth, rate limits, allowlists, audit logs |
+| [mcp-security-scanner](https://github.com/nostalgicskinco/mcp-security-scanner) | Python | Security scanning for MCP servers — SARIF output for GitHub code scanning |
+| [agent-tool-sandbox](https://github.com/nostalgicskinco/agent-tool-sandbox) | Python | Sandboxed execution for untrusted tool calls — network/FS isolation |
+| [aibom-policy-engine](https://github.com/nostalgicskinco/aibom-policy-engine) | Python | AI Bill of Materials — enforce model pinning, provider restrictions, EU AI Act risk |
+| [runtime-aibom-emitter](https://github.com/nostalgicskinco/runtime-aibom-emitter) | Python | Generate AIBOMs from runtime traces — what models and tools actually ran |
+
+## Quick Start
 
 ```bash
 git clone https://github.com/nostalgicskinco/air-blackbox-gateway
@@ -73,17 +71,14 @@ cp .env.example .env   # add your OPENAI_API_KEY
 docker compose up --build
 ```
 
-Then make a call, view traces in Jaeger, and replay the run. Five minutes to "flight recorder for AI."
+Five minutes to a flight recorder for AI.
 
-## Principles
+## Why?
 
-- **Pure Go** — every repo, no exceptions
-- **OTel-native** — standard telemetry, no vendor lock-in
-- **Privacy by default** — traces contain references, never raw content
-- **Tamper-evident** — SHA-256 checksums on every vaulted artifact
-- **AGPL-3.0** — open source with commercial licensing available
+Langfuse, Helicone, and Datadog tell you how AI is performing. AIR tells you **what happened and proves it** — to your team, your auditor, or a regulator. Tamper-evident HMAC chains, vault-backed content, 22 SOC 2 + ISO 27001 controls auto-evaluated, signed evidence packages.
+
+Nobody else ships this as open source.
 
 ---
 
-*"Show me exactly what the AI saw and why it made that decision."*
-*That's the question this project answers.*
+Apache-2.0 · Built by [@jasonjshotwell](https://github.com/jasonjshotwell)
